@@ -26,13 +26,48 @@ void main() async {
   }
 }
 
+const accent = Color(0xffb52644);
+const ink = Color(0xff242327);
+const soft = Color(0xfff7f5f5);
+const heading = TextStyle(
+  color: ink,
+  fontWeight: FontWeight.w700,
+  letterSpacing: -1.2,
+  fontSize: 32,
+);
+
 class Tracker extends StatelessWidget {
   final ReadingStore store;
   const Tracker(this.store, {super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'WellHealth',
-    theme: ThemeData(colorSchemeSeed: const Color(0xff12665b)),
+    theme: ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: accent)
+          .copyWith(primary: accent, surface: Colors.white, onSurface: ink),
+      scaffoldBackgroundColor: Colors.white,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 52),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: soft,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    ),
     home: History(store),
   );
 }
@@ -104,11 +139,31 @@ class _HistoryState extends State<History> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Blood pressure')),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: edit,
-      icon: const Icon(Icons.add),
-      label: const Text('Add reading'),
+    appBar: AppBar(
+      title: const Row(
+        children: [
+          Icon(Icons.favorite_rounded, color: accent, size: 24),
+          SizedBox(width: 8),
+          Text(
+            'WellHealth',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 19,
+              letterSpacing: -0.6,
+            ),
+          ),
+        ],
+      ),
+    ),
+    bottomNavigationBar: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: FilledButton.icon(
+          onPressed: edit,
+          icon: const Icon(Icons.add),
+          label: const Text('Add reading'),
+        ),
+      ),
     ),
     body: FutureBuilder(
       future: rows,
@@ -120,19 +175,80 @@ class _HistoryState extends State<History> {
           return const Center(child: CircularProgressIndicator());
         }
         final items = snapshot.data!;
-        if (items.isEmpty) {
-          return const Center(
-            child: Text('Add your first blood pressure reading.'),
-          );
-        }
         return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
           itemCount: items.length + 1,
           itemBuilder: (_, i) {
-            if (i == 0) return Trend(items.take(10).toList().reversed.toList());
+            if (i == 0) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('Blood pressure', style: heading),
+                  const SizedBox(height: 20),
+                  if (items.isEmpty)
+                    Container(
+                      decoration: BoxDecoration(
+                        color: soft,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 36,
+                      ),
+                      child: const Column(
+                        children: [
+                          CircleAvatar(
+                            radius: 28,
+                            backgroundColor: Color(0xfff9e2e7),
+                            child: Icon(
+                              Icons.monitor_heart_outlined,
+                              color: accent,
+                              size: 32,
+                            ),
+                          ),
+                          SizedBox(height: 18),
+                          Text(
+                            'Your first reading',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'Enter the two numbers from your blood pressure monitor.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 16, height: 1.4),
+                          ),
+                        ],
+                      ),
+                    )
+                  else ...[
+                    Trend(items.take(10).toList().reversed.toList()),
+                    const Text(
+                      'History',
+                      style: TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+              );
+            }
             final row = items[i - 1];
-            return Card(
+            return Container(
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: Color(0xffe7e5e5))),
+              ),
               child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                titleTextStyle: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: ink,
+                ),
                 onTap: () => edit(row),
                 title: Text("${row['sys']} / ${row['dia']} mmHg"),
                 subtitle: Text(
@@ -198,8 +314,14 @@ class _EditorState extends State<Editor> {
         padding: const EdgeInsets.all(20),
         children: [
           field('Systolic', sys),
+          const SizedBox(height: 14),
           field('Diastolic', dia),
           const SizedBox(height: 20),
+          const Text(
+            'Measured on',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
           Text(stamp(context, date)),
           Wrap(
             children: [
@@ -271,18 +393,20 @@ class Trend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (readings.length < 2) return const SizedBox.shrink();
-    return Padding(
+    return Container(
+      margin: const EdgeInsets.only(bottom: 24),
+      decoration: BoxDecoration(
+        color: soft,
+        borderRadius: BorderRadius.circular(20),
+      ),
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Recent readings',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const Text('Systolic (teal) · Diastolic (purple) · mmHg'),
+          Text('Pressure trend', style: Theme.of(context).textTheme.titleLarge),
+          const Text('Systolic (red) · Diastolic (gray) · mmHg'),
           SizedBox(
-            height: 100,
+            height: 76,
             width: double.infinity,
             child: CustomPaint(painter: Lines(readings)),
           ),
@@ -303,7 +427,7 @@ class Lines extends CustomPainter {
     ]..sort();
     for (final key in ['sys', 'dia']) {
       final pen = Paint()
-        ..color = key == 'sys' ? Colors.teal : Colors.deepPurple
+        ..color = key == 'sys' ? accent : Colors.blueGrey.shade700
         ..strokeWidth = 2;
       Offset? previous;
       for (var i = 0; i < rows.length; i++) {
