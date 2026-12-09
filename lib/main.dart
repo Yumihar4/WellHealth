@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'store.dart';
+import 'pressure_guide.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -208,6 +209,7 @@ class _HistoryState extends State<History> {
                           ? null
                           : () => remove(items.first['id'] as int),
                     ),
+                    PressureGuide(items.firstOrNull),
                     if (items.length > 1) ...[
                       const SizedBox(height: 12),
                       Trend(items.take(10).toList().reversed.toList()),
