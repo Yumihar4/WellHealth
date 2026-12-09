@@ -101,9 +101,16 @@ class _HistoryState extends State<History> {
   }
 
   Future<void> edit([Map<String, Object?>? row]) async {
-    final result = await Navigator.push<(DateTime, int, int)>(
-      context,
-      MaterialPageRoute(builder: (_) => Editor(row)),
+    final result = await showModalBottomSheet<(DateTime, int, int)>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      builder: (_) =>
+          FractionallySizedBox(heightFactor: .91, child: Editor(row)),
     );
     if (result != null) {
       await change(
@@ -139,136 +146,225 @@ class _HistoryState extends State<History> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Row(
+    backgroundColor: const Color(0xfff6f5f7),
+    body: SafeArea(
+      child: FutureBuilder(
+        future: rows,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Text('Could not load your readings.'));
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final items = snapshot.data!;
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            itemCount: items.isEmpty ? 1 : items.length,
+            itemBuilder: (_, i) {
+              if (i == 0) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'WellHealth',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: -.5,
+                            ),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: edit,
+                          icon: const Icon(Icons.add, size: 19),
+                          label: const Text('Add reading'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: accent,
+                            backgroundColor: Colors.white,
+                            minimumSize: const Size(48, 48),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 26),
+                    const Text(
+                      'Blood pressure',
+                      style: TextStyle(
+                        fontSize: 38,
+                        height: 1.05,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -1.9,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    ReadingSummary(
+                      items.firstOrNull,
+                      onEdit: items.isEmpty ? null : () => edit(items.first),
+                      onDelete: items.isEmpty
+                          ? null
+                          : () => remove(items.first['id'] as int),
+                    ),
+                    if (items.length > 1) ...[
+                      const SizedBox(height: 12),
+                      Trend(items.take(10).toList().reversed.toList()),
+                      const Text(
+                        'Earlier readings',
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -.7,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                );
+              }
+              final row = items[i];
+              return Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(bottom: BorderSide(color: Color(0xffe7e5e5))),
+                ),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 6,
+                    horizontal: 16,
+                  ),
+                  titleTextStyle: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                  ),
+                  onTap: () => edit(row),
+                  title: Text("${row['sys']} / ${row['dia']} mmHg"),
+                  subtitle: Text(
+                    stamp(
+                      context,
+                      DateTime.fromMillisecondsSinceEpoch(
+                        row['measured'] as int,
+                      ),
+                    ),
+                  ),
+                  trailing: IconButton(
+                    tooltip: 'Delete reading',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => remove(row['id'] as int),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    ),
+  );
+}
+
+class ReadingSummary extends StatelessWidget {
+  final Map<String, Object?>? row;
+  final VoidCallback? onEdit, onDelete;
+  const ReadingSummary(this.row, {this.onEdit, this.onDelete, super.key});
+  @override
+  Widget build(BuildContext context) {
+    final reading = row;
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.favorite_rounded, color: accent, size: 24),
-          SizedBox(width: 8),
+          Row(
+            children: [
+              const Icon(Icons.favorite_rounded, color: accent, size: 20),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Latest reading',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 17),
+                ),
+              ),
+              if (reading != null)
+                PopupMenuButton<String>(
+                  tooltip: 'Reading options',
+                  icon: const Icon(Icons.more_horiz),
+                  onSelected: (v) {
+                    if (v == 'edit') {
+                      onEdit?.call();
+                    } else {
+                      onDelete?.call();
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Edit reading')),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Delete reading'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 26),
+          Wrap(
+            spacing: 20,
+            runSpacing: 12,
+            children: [
+              for (final entry in const {
+                'sys': 'Systolic',
+                'dia': 'Diastolic',
+              }.entries)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.value,
+                      style: const TextStyle(
+                        color: Color(0xff65636b),
+                        fontSize: 14,
+                      ),
+                    ),
+                    Text(
+                      reading?[entry.key]?.toString() ?? '—',
+                      style: TextStyle(
+                        fontSize: 46,
+                        height: 1.15,
+                        letterSpacing: -2.5,
+                        fontWeight: FontWeight.w600,
+                        color: reading == null ? const Color(0xff88848c) : ink,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text('mmHg', style: TextStyle(color: Color(0xff65636b))),
+          const SizedBox(height: 20),
+          const Divider(height: 1, color: Color(0xffebe9ee)),
+          const SizedBox(height: 14),
           Text(
-            'WellHealth',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 19,
-              letterSpacing: -0.6,
-            ),
+            reading == null
+                ? 'Add your first reading to start your history.'
+                : stamp(
+                    context,
+                    DateTime.fromMillisecondsSinceEpoch(
+                      reading['measured'] as int,
+                    ),
+                  ),
+            style: const TextStyle(color: Color(0xff57545c)),
           ),
         ],
       ),
-    ),
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-        child: FilledButton.icon(
-          onPressed: edit,
-          icon: const Icon(Icons.add),
-          label: const Text('Add reading'),
-        ),
-      ),
-    ),
-    body: FutureBuilder(
-      future: rows,
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return const Center(child: Text('Could not load your readings.'));
-        }
-        if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final items = snapshot.data!;
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          itemCount: items.length + 1,
-          itemBuilder: (_, i) {
-            if (i == 0) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text('Blood pressure', style: heading),
-                  const SizedBox(height: 20),
-                  if (items.isEmpty)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: soft,
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 36,
-                      ),
-                      child: const Column(
-                        children: [
-                          CircleAvatar(
-                            radius: 28,
-                            backgroundColor: Color(0xfff9e2e7),
-                            child: Icon(
-                              Icons.monitor_heart_outlined,
-                              color: accent,
-                              size: 32,
-                            ),
-                          ),
-                          SizedBox(height: 18),
-                          Text(
-                            'Your first reading',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          SizedBox(height: 8),
-                          Text(
-                            'Enter the two numbers from your blood pressure monitor.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 16, height: 1.4),
-                          ),
-                        ],
-                      ),
-                    )
-                  else ...[
-                    Trend(items.take(10).toList().reversed.toList()),
-                    const Text(
-                      'History',
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                ],
-              );
-            }
-            final row = items[i - 1];
-            return Container(
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Color(0xffe7e5e5))),
-              ),
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                titleTextStyle: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                  color: ink,
-                ),
-                onTap: () => edit(row),
-                title: Text("${row['sys']} / ${row['dia']} mmHg"),
-                subtitle: Text(
-                  stamp(
-                    context,
-                    DateTime.fromMillisecondsSinceEpoch(row['measured'] as int),
-                  ),
-                ),
-                trailing: IconButton(
-                  tooltip: 'Delete reading',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => remove(row['id'] as int),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    ),
-  );
+    );
+  }
 }
 
 String stamp(BuildContext context, DateTime date) =>
@@ -297,6 +393,7 @@ class _EditorState extends State<Editor> {
 
   Widget field(String label, TextEditingController controller) => TextFormField(
     controller: controller,
+    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
     decoration: InputDecoration(labelText: label, suffixText: 'mmHg'),
     keyboardType: TextInputType.number,
     validator: (v) => RegExp(r'^[1-9][0-9]{0,2}$').hasMatch(v?.trim() ?? '')
@@ -306,7 +403,17 @@ class _EditorState extends State<Editor> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.row == null ? 'Add reading' : 'Edit reading'),
+      automaticallyImplyLeading: false,
+      centerTitle: true,
+      leading: IconButton(
+        tooltip: 'Close',
+        onPressed: () => Navigator.pop(context),
+        icon: const Icon(Icons.close_rounded),
+      ),
+      title: Text(
+        widget.row == null ? 'Add reading' : 'Edit reading',
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+      ),
     ),
     body: Form(
       key: form,
@@ -396,7 +503,7 @@ class Trend extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
       decoration: BoxDecoration(
-        color: soft,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(20),
       ),
       padding: const EdgeInsets.all(12),
