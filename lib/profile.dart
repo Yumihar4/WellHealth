@@ -1,3 +1,5 @@
+import 'journal_style.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'journal.dart';
@@ -85,10 +87,31 @@ class _ProfileState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(title: const Text('Health profile')),
+    appBar: journalBar(
+      c,
+      action: 'Save profile',
+      onAction: () async {
+        final age = fields['Age']!.text.trim();
+        if (age.isNotEmpty &&
+            (int.tryParse(age) == null ||
+                int.parse(age) < 0 ||
+                int.parse(age) > 125)) {
+          message(c, 'Enter an age from 0 to 125.');
+          return;
+        }
+        await widget.journal.setProfile({
+          ...widget.journal.profile,
+          for (final e in fields.entries) e.key: e.value.text.trim(),
+          for (final e in shown.entries)
+            'show.${e.key}': e.value ? 'yes' : 'no',
+        });
+        if (c.mounted) Navigator.pop(c);
+      },
+    ),
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        const JournalHeading('Health profile', Icons.badge_outlined),
         const Text(
           'Choose which details appear on your emergency card. It opens inside WellHealth after any PIN lock.',
         ),
@@ -111,26 +134,6 @@ class _ProfileState extends State<ProfilePage> {
             value: shown[key]!,
             onChanged: (v) => setState(() => shown[key] = v),
           ),
-        FilledButton(
-          onPressed: () async {
-            final age = fields['Age']!.text.trim();
-            if (age.isNotEmpty &&
-                (int.tryParse(age) == null ||
-                    int.parse(age) < 0 ||
-                    int.parse(age) > 125)) {
-              message(c, 'Enter an age from 0 to 125.');
-              return;
-            }
-            await widget.journal.setProfile({
-              ...widget.journal.profile,
-              for (final e in fields.entries) e.key: e.value.text.trim(),
-              for (final e in shown.entries)
-                'show.${e.key}': e.value ? 'yes' : 'no',
-            });
-            if (c.mounted) Navigator.pop(c);
-          },
-          child: const Text('Save profile'),
-        ),
       ],
     ),
   );
@@ -142,15 +145,15 @@ class EmergencyPage extends StatelessWidget {
   const EmergencyPage(this.j, this.store, {super.key});
   @override
   Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(title: const Text('Emergency card')),
+    appBar: journalBar(c),
     body: ListenableBuilder(
       listenable: j,
       builder: (c, _) => ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text(
-            'Personal medical card',
-            style: Theme.of(c).textTheme.headlineMedium,
+          const JournalHeading(
+            'Emergency card',
+            Icons.medical_services_outlined,
           ),
           const Text('User-entered details'),
           for (final e in j.profile.entries.where(
@@ -239,10 +242,11 @@ class _ToolsState extends State<ToolsPage> {
 
   @override
   Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(title: const Text('Privacy & exports')),
+    appBar: journalBar(c),
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        const JournalHeading('Privacy & exports', Icons.lock_outline),
         SwitchListTile(
           title: const Text('App PIN'),
           subtitle: const Text('Locks WellHealth when you leave the app.'),

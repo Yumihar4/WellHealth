@@ -1,3 +1,5 @@
+import 'journal_style.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -203,7 +205,7 @@ class _SharingState extends State<SharingPage> {
   Widget build(BuildContext c) {
     final s = widget.sharing;
     return Scaffold(
-      appBar: AppBar(title: const Text('Trusted helpers')),
+      appBar: journalBar(c),
       body: !s.ready
           ? const Padding(
               padding: EdgeInsets.all(24),
@@ -218,6 +220,10 @@ class _SharingState extends State<SharingPage> {
                 return ListView(
                   padding: const EdgeInsets.all(20),
                   children: [
+                    const JournalHeading(
+                      'Trusted helpers',
+                      Icons.people_outline,
+                    ),
                     if (localSharing)
                       const ListTile(
                         leading: Icon(Icons.computer),

@@ -75,7 +75,11 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await t.ensureVisible(find.text('Weight'));
+      await t.scrollUntilVisible(
+        find.text('Weight'),
+        140,
+        scrollable: find.byType(Scrollable).first,
+      );
       await t.pumpAndSettle();
       await t.tap(find.text('Weight'));
       await t.pumpAndSettle();

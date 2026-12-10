@@ -1,3 +1,5 @@
+import 'journal_style.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'journal.dart';
@@ -69,7 +71,7 @@ class _HomeState extends State<Home> {
         backgroundColor: Colors.white,
         bottomNavigationBar: DecoratedBox(
           decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: Color(0xffeee9e8))),
+            border: Border(top: BorderSide(color: Color(0xffe1e8eb))),
           ),
           child: SafeArea(
             top: false,
@@ -94,7 +96,7 @@ class _HomeState extends State<Home> {
                               Icon(
                                 item.$2.$1,
                                 size: 23,
-                                color: index == item.$1 ? _wine : _muted,
+                                color: index == item.$1 ? clinicalRed : _muted,
                               ),
                               Text(
                                 item.$2.$2,
@@ -103,7 +105,9 @@ class _HomeState extends State<Home> {
                                   fontWeight: index == item.$1
                                       ? FontWeight.w700
                                       : FontWeight.w500,
-                                  color: index == item.$1 ? _wine : _muted,
+                                  color: index == item.$1
+                                      ? clinicalRed
+                                      : _muted,
                                 ),
                               ),
                             ],
@@ -124,7 +128,20 @@ class _HomeState extends State<Home> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.favorite_rounded, size: 19, color: _wine),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: clinicalRed,
+                      borderRadius: BorderRadius.all(Radius.circular(9)),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(6),
+                      child: Icon(
+                        Icons.monitor_heart_outlined,
+                        size: 20,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
                   const SizedBox(width: 6),
                   const Expanded(
                     child: Text(
@@ -139,8 +156,8 @@ class _HomeState extends State<Home> {
                   IconButton.filledTonal(
                     tooltip: 'Emergency card',
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xfffaf0ef),
-                      foregroundColor: _wine,
+                      backgroundColor: const Color(0xffffebed),
+                      foregroundColor: clinicalRed,
                     ),
                     icon: const Icon(Icons.medical_services_outlined, size: 20),
                     onPressed: emergency,
@@ -159,11 +176,11 @@ class _HomeState extends State<Home> {
               Text(
                 ['Today', 'Health records', 'Your space'][index],
                 style: const TextStyle(
-                  fontFamily: 'serif',
+                  fontWeight: FontWeight.w700,
                   fontSize: 46,
                   height: 1.13,
                   letterSpacing: -2,
-                  color: Color(0xff271e22),
+                  color: Color(0xff172b36),
                 ),
               ),
               const SizedBox(height: 18),
@@ -271,7 +288,7 @@ class _HomeState extends State<Home> {
   );
 }
 
-const _wine = Color(0xffa02346), _muted = Color(0xff695f63);
+const _muted = Color(0xff536673);
 
 class _Section extends StatelessWidget {
   final String label;
@@ -301,7 +318,7 @@ class _HealthRow extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(vertical: 13),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xffeee9e8))),
+        border: Border(bottom: BorderSide(color: Color(0xffe1e8eb))),
       ),
       child: Row(
         children: [
@@ -309,10 +326,10 @@ class _HealthRow extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xfff6f0ee),
+              color: const Color(0xffeef3f5),
               borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(icon, color: const Color(0xff764759), size: 21),
+            child: Icon(icon, color: const Color(0xff3d6272), size: 21),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -347,129 +364,101 @@ class _PressureHero extends StatelessWidget {
   final VoidCallback tap;
   const _PressureHero(this.reading, this.tap);
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext c) {
     final r = reading;
     return Semantics(
       button: true,
       child: Material(
-        color: const Color(0xff851d42),
-        borderRadius: BorderRadius.circular(26),
+        color: const Color(0xfff3f7f8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0xffd9e3e7)),
+        ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: tap,
-          child: Stack(
-            children: [
-              const Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(painter: _HeartPrint()),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(23, 20, 22, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: Padding(
+            padding: const EdgeInsets.all(19),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    const Text(
-                      'Blood pressure',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
+                    const Icon(
+                      Icons.monitor_heart_outlined,
+                      color: clinicalRed,
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'Blood pressure',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: journalInk,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      r == null ? 'Log a reading' : "${r['sys']} / ${r['dia']}",
-                      style: const TextStyle(
-                        fontFamily: 'serif',
-                        fontSize: 35,
-                        height: 1.1,
-                        letterSpacing: -1.1,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            r == null
-                                ? 'Systolic and diastolic'
-                                : 'mmHg · ${moment(context, DateTime.fromMillisecondsSinceEpoch(r['measured'] as int))}',
+                    const Icon(Icons.chevron_right_rounded, color: _muted),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 24,
+                  runSpacing: 12,
+                  children: [
+                    for (final entry in const {
+                      'sys': 'Systolic',
+                      'dia': 'Diastolic',
+                    }.entries)
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.value,
                             style: const TextStyle(
-                              color: Color(0xffffe8ee),
-                              fontSize: 14,
+                              color: _muted,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                        ),
-                        const CircleAvatar(
-                          radius: 16,
-                          backgroundColor: Colors.white,
-                          child: Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 17,
-                            color: _wine,
+                          Text(
+                            r?[entry.key]?.toString() ?? '—',
+                            style: const TextStyle(
+                              fontSize: 40,
+                              height: 1.15,
+                              letterSpacing: -1.6,
+                              fontWeight: FontWeight.w600,
+                              color: journalInk,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                const Divider(height: 1, color: Color(0xffd7e2e6)),
+                const SizedBox(height: 11),
+                Row(
+                  children: [
+                    const Icon(Icons.schedule, size: 15, color: _muted),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        r == null
+                            ? 'Add your first reading'
+                            : '${moment(c, DateTime.fromMillisecondsSinceEpoch(r['measured'] as int))}  ·  mmHg',
+                        style: const TextStyle(color: _muted, fontSize: 14),
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
-}
-
-class _HeartPrint extends CustomPainter {
-  const _HeartPrint();
-  @override
-  void paint(Canvas c, Size s) {
-    c.drawRect(
-      Offset.zero & s,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xff641531), Color(0xffac3256)],
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-        ).createShader(Offset.zero & s),
-    );
-    final center = Offset(s.width * .94, s.height * .38);
-    for (var i = 0; i < 9; i++) {
-      final k = 24.0 + i * 11;
-      final p = Path()
-        ..moveTo(center.dx, center.dy + k * .76)
-        ..cubicTo(
-          center.dx - k * 1.9,
-          center.dy - k * .45,
-          center.dx - k * .62,
-          center.dy - k * 1.36,
-          center.dx,
-          center.dy - k * .54,
-        )
-        ..cubicTo(
-          center.dx + k * .68,
-          center.dy - k * 1.4,
-          center.dx + k * 1.82,
-          center.dy - k * .42,
-          center.dx,
-          center.dy + k * .76,
-        );
-      c.drawPath(
-        p,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.3
-          ..color = const Color(0x40ffe0df),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_HeartPrint oldDelegate) => false;
 }
 
 class Intro extends StatefulWidget {

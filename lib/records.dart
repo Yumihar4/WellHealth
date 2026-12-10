@@ -1,3 +1,5 @@
+import 'journal_style.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -112,15 +114,11 @@ class _RecordsState extends State<RecordsPage> {
       }
 
       return Scaffold(
-        appBar: AppBar(title: Text(widget.area.title)),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: edit,
-          label: const Text('Add entry'),
-          icon: const Icon(Icons.add),
-        ),
+        appBar: journalBar(c, action: 'Add entry', onAction: edit),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 100),
+          padding: const EdgeInsets.fromLTRB(22, 14, 22, 40),
           children: [
+            JournalHeading(widget.area.title, widget.area.icon),
             if (all.isNotEmpty)
               TextField(
                 decoration: const InputDecoration(
@@ -138,18 +136,55 @@ class _RecordsState extends State<RecordsPage> {
                 ),
               ),
             if (records.isEmpty)
-              Padding(
+              Container(
                 padding: const EdgeInsets.all(24),
-                child: Text(
-                  all.isEmpty
-                      ? 'Your entries will appear here.'
-                      : 'No matching entries.',
+                margin: const EdgeInsets.only(top: 12),
+                decoration: BoxDecoration(
+                  color: journalPaper,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      all.isEmpty ? 'No entries yet' : 'No matches',
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      all.isEmpty
+                          ? 'Use Add entry to start your history.'
+                          : 'Try another search.',
+                    ),
+                  ],
                 ),
               ),
             for (final e in records)
               Card(
+                elevation: 0,
+                margin: const EdgeInsets.only(top: 10),
+                color: journalPaper,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                clipBehavior: Clip.antiAlias,
                 child: ExpansionTile(
-                  title: Text(e.display),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  tilePadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 5,
+                  ),
+                  title: Text(
+                    e.display,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   subtitle: Text(moment(c, e.time)),
                   childrenPadding: const EdgeInsets.all(14),
                   expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -371,18 +406,30 @@ class _RecordFormState extends State<RecordForm> {
 
   @override
   Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.existing == null ? 'New entry' : 'Edit entry'),
+    appBar: journalBar(
+      c,
+      action: 'Save entry',
+      onAction: busy ? null : save,
+      close: true,
     ),
     body: Form(
       key: form,
       child: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 40),
         children: [
-          Text(widget.area.title, style: Theme.of(c).textTheme.headlineMedium),
+          JournalHeading(
+            widget.existing == null
+                ? 'Add ${_entryName(widget.area)}'
+                : 'Edit ${_entryName(widget.area)}',
+            widget.area.icon,
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event_outlined),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            tileColor: journalPaper,
+            leading: const Icon(Icons.event_outlined, color: clinicalRed),
             title: Text(moment(c, time)),
             trailing: const Icon(Icons.edit_calendar_outlined),
             onTap: () async {
@@ -390,7 +437,24 @@ class _RecordFormState extends State<RecordForm> {
               if (t != null) setState(() => time = t);
             },
           ),
-          for (final f in widget.area.fields)
+          const SizedBox(height: 18),
+          for (final f in widget.area.fields.where(
+            (f) =>
+                f != "Daily times" ||
+                fields["Reminder pattern"]?.text == "Daily",
+          )) ...[
+            if (_sectionStarts[f] != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 12, 0, 10),
+                child: Text(
+                  _sectionStarts[f]!,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -.5,
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: choices.containsKey(f)
@@ -401,9 +465,26 @@ class _RecordFormState extends State<RecordForm> {
                         for (final v in choices[f]!)
                           DropdownMenuItem(value: v, child: Text(v)),
                       ],
-                      onChanged: (v) => fields[f]!.text = v!,
+                      onChanged: (v) => setState(() {
+                        fields[f]!.text = v!;
+                      }),
                     )
                   : TextFormField(
+                      keyboardType: f == 'Phone number'
+                          ? TextInputType.phone
+                          : [
+                                  'Weight',
+                                  'Portion in grams',
+                                  'Calories per 100 g',
+                                ].contains(f) ||
+                                f.contains('%DV')
+                          ? const TextInputType.numberWithOptions(decimal: true)
+                          : null,
+                      maxLines:
+                          f.toLowerCase().contains('notes') ||
+                              f.contains('instructions')
+                          ? 3
+                          : 1,
                       controller: fields[f],
                       readOnly: dateFields.contains(f),
                       onTap: !dateFields.contains(f)
@@ -483,6 +564,7 @@ class _RecordFormState extends State<RecordForm> {
                       },
                     ),
             ),
+          ],
           if (widget.area == Area.meals)
             const Text(
               'Use a food label or a named nutrition reference for calories per 100 g. For kidney-related restrictions, record sodium or phosphorus information from that source and follow your clinician’s individual advice.',
@@ -497,12 +579,30 @@ class _RecordFormState extends State<RecordForm> {
               value: remind,
               onChanged: (v) => setState(() => remind = v),
             ),
-          FilledButton(
-            onPressed: busy ? null : save,
-            child: const Text('Save entry'),
-          ),
         ],
       ),
     ),
   );
 }
+
+String _entryName(Area area) => switch (area) {
+  Area.weight => 'weight',
+  Area.medicines => 'medication',
+  Area.appointments => 'appointment',
+  Area.meals => 'meal',
+  Area.foods => 'food preference',
+  Area.recovery => 'recovery note',
+  Area.visits => 'visit',
+  Area.vaccines => 'vaccination',
+  Area.hospital => 'hospital stay',
+  Area.contacts => 'contact',
+};
+
+const _sectionStarts = {
+  'Reminder pattern': 'Schedule',
+  'Pharmacy': 'Refills',
+  'Meal status': 'Meal details',
+  'Sodium %DV per label serving': 'Nutrition label',
+  'Restrictions or instructions': 'Care plan',
+  'Clinician instructions': 'Care plan',
+};

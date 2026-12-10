@@ -1,3 +1,5 @@
+import 'journal_style.dart';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'journal.dart';
@@ -50,9 +52,9 @@ void main() async {
   }
 }
 
-const accent = Color(0xffb52644);
-const ink = Color(0xff242327);
-const soft = Color(0xfff7f5f5);
+const accent = clinicalRed;
+const ink = journalInk;
+const soft = journalPaper;
 const heading = TextStyle(
   color: ink,
   fontWeight: FontWeight.w700,
@@ -67,12 +69,20 @@ class Tracker extends StatelessWidget {
   const Tracker(this.store, this.journal, this.sharing, {super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
     title: 'WellHealth',
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: accent)
           .copyWith(primary: accent, surface: Colors.white, onSurface: ink),
       scaffoldBackgroundColor: Colors.white,
       appBarTheme: const AppBarTheme(
+        centerTitle: true,
+        titleTextStyle: TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 24,
+          color: journalInk,
+        ),
+        iconTheme: IconThemeData(color: clinicalRed),
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
       ),
@@ -86,6 +96,14 @@ class Tracker extends StatelessWidget {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(15),
+          borderSide: const BorderSide(color: clinicalRed, width: 1.5),
+        ),
         filled: true,
         fillColor: soft,
         border: OutlineInputBorder(
@@ -178,7 +196,7 @@ class _HistoryState extends State<History> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xfff6f5f7),
+    backgroundColor: const Color(0xfff4f7f8),
     body: SafeArea(
       child: FutureBuilder(
         future: rows,
@@ -224,16 +242,10 @@ class _HistoryState extends State<History> {
                       ],
                     ),
                     const SizedBox(height: 26),
-                    const Text(
+                    const JournalHeading(
                       'Blood pressure',
-                      style: TextStyle(
-                        fontSize: 38,
-                        height: 1.05,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -1.9,
-                      ),
+                      Icons.monitor_heart_outlined,
                     ),
-                    const SizedBox(height: 22),
                     ReadingSummary(
                       items.firstOrNull,
                       onEdit: items.isEmpty ? null : () => edit(items.first),
@@ -317,7 +329,7 @@ class ReadingSummary extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.favorite_rounded, color: accent, size: 20),
+              const Icon(Icons.monitor_heart_outlined, color: accent, size: 20),
               const SizedBox(width: 8),
               const Expanded(
                 child: Text(
@@ -436,24 +448,29 @@ class _EditorState extends State<Editor> {
   );
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      automaticallyImplyLeading: false,
-      centerTitle: true,
-      leading: IconButton(
-        tooltip: 'Close',
-        onPressed: () => Navigator.pop(context),
-        icon: const Icon(Icons.close_rounded),
-      ),
-      title: Text(
-        widget.row == null ? 'Add reading' : 'Edit reading',
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-      ),
+    appBar: journalBar(
+      context,
+      close: true,
+      action: 'Save reading',
+      onAction: () {
+        if (form.currentState!.validate()) {
+          Navigator.pop(context, (
+            date,
+            int.parse(sys.text.trim()),
+            int.parse(dia.text.trim()),
+          ));
+        }
+      },
     ),
     body: Form(
       key: form,
       child: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 40),
         children: [
+          JournalHeading(
+            widget.row == null ? 'Add reading' : 'Edit reading',
+            Icons.monitor_heart_outlined,
+          ),
           field('Systolic', sys),
           const SizedBox(height: 14),
           field('Diastolic', dia),
@@ -509,18 +526,6 @@ class _EditorState extends State<Editor> {
                 child: const Text('Change time'),
               ),
             ],
-          ),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) {
-                Navigator.pop(context, (
-                  date,
-                  int.parse(sys.text.trim()),
-                  int.parse(dia.text.trim()),
-                ));
-              }
-            },
-            child: const Text('Save reading'),
           ),
         ],
       ),
