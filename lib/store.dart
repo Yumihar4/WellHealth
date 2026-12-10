@@ -1,6 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
-class ReadingStore {
+class ReadingStore extends ChangeNotifier {
   final Database db;
   ReadingStore(this.db);
 
@@ -32,8 +33,11 @@ class ReadingStore {
     } else {
       await db.update('readings', values, where: 'id = ?', whereArgs: [id]);
     }
+    notifyListeners();
   }
 
-  Future<void> remove(int id) =>
-      db.delete('readings', where: 'id = ?', whereArgs: [id]);
+  Future<void> remove(int id) async {
+    await db.delete('readings', where: 'id = ?', whereArgs: [id]);
+    notifyListeners();
+  }
 }

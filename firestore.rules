@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    match /wellhealth/{uid}/helpers/{helper} {
+      allow get: if owner(uid) || owner(helper);
+      allow list, delete: if owner(uid);
+      allow create, update: if owner(uid) && helper != uid
+        && request.resource.data.keys().hasOnly(['sections'])
+        && request.resource.data.sections is list
+        && request.resource.data.sections.size() <= 11;
+    }
+    match /wellhealth/{uid}/sections/{section} {
+      allow read: if owner(uid) || (request.auth != null
+        && exists(/databases/$(database)/documents/wellhealth/$(uid)/helpers/$(request.auth.uid))
+        && section in get(/databases/$(database)/documents/wellhealth/$(uid)/helpers/$(request.auth.uid)).data.sections);
+      allow write: if owner(uid);
+    }
+  }
+}

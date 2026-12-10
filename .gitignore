@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local Android tooling and Firebase emulator diagnostics
+/android/.kotlin/
+.firebase/
+*-debug.log
+/android/app/google-services.json

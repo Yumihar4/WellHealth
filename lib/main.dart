@@ -1,3 +1,10 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'journal.dart';
+import 'home.dart';
+import 'sharing.dart';
+import 'alerts.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -11,7 +18,23 @@ void main() async {
       databaseFactory,
       '${await getDatabasesPath()}/wellhealth.db',
     );
-    runApp(Tracker(store));
+    final journal = Journal(const FlutterSecureStorage());
+    await journal.load();
+    try {
+      await Alerts.init();
+      for (final entry in journal.entries.where((e) => e.remind)) {
+        await Alerts.update(entry);
+      }
+    } catch (_) {
+      /* Records remain available when Android notifications are unavailable. */
+    }
+    final sharing = Sharing(journal, store);
+    try {
+      await sharing.init();
+    } catch (_) {
+      /* Offline records can open without Firebase. */
+    }
+    runApp(Tracker(store, journal, sharing));
   } catch (_) {
     runApp(
       const MaterialApp(
@@ -39,7 +62,9 @@ const heading = TextStyle(
 
 class Tracker extends StatelessWidget {
   final ReadingStore store;
-  const Tracker(this.store, {super.key});
+  final Journal journal;
+  final Sharing sharing;
+  const Tracker(this.store, this.journal, this.sharing, {super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'WellHealth',
@@ -69,7 +94,13 @@ class Tracker extends StatelessWidget {
         ),
       ),
     ),
-    home: History(store),
+    builder: (c, child) => PinGate(journal, child!),
+    home: Home(
+      journal,
+      store,
+      pressure: () => History(store),
+      sharing: () => SharingPage(sharing),
+    ),
   );
 }
 
@@ -169,6 +200,7 @@ class _HistoryState extends State<History> {
                   children: [
                     Row(
                       children: [
+                        const BackButton(),
                         const Expanded(
                           child: Text(
                             'WellHealth',
@@ -227,10 +259,10 @@ class _HistoryState extends State<History> {
                 );
               }
               final row = items[i];
-              return Container(
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(bottom: BorderSide(color: Color(0xffe7e5e5))),
+              return Material(
+                color: Colors.white,
+                shape: const Border(
+                  bottom: BorderSide(color: Color(0xffe7e5e5)),
                 ),
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(

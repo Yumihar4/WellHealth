@@ -76,28 +76,31 @@ class PressureGuide extends StatelessWidget {
                 'The bottom number is also low. Discuss this combination with your clinician.',
               ),
           ],
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            title: const Text('View low-to-high chart'),
-            children: [
-              for (final level in PressureBand.values)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-                  selected: band == level,
-                  leading: band == level
-                      ? const Icon(Icons.check_circle)
-                      : null,
-                  title: Text(level.label),
-                  subtitle: Text('${level.threshold} mmHg'),
+          Material(
+            color: Colors.white,
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('View low-to-high chart'),
+              children: [
+                for (final level in PressureBand.values)
+                  ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                    selected: band == level,
+                    leading: band == level
+                        ? const Icon(Icons.check_circle)
+                        : null,
+                    title: Text(level.label),
+                    subtitle: Text('${level.threshold} mmHg'),
+                  ),
+                const Text(
+                  'Use the highest applicable high range. A single measurement cannot diagnose hypertension. Seek emergency help for signs of stroke or heart attack at any reading.',
                 ),
-              const Text(
-                'Use the highest applicable high range. A single measurement cannot diagnose hypertension. Seek emergency help for signs of stroke or heart attack at any reading.',
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Sources: American Heart Association adult blood pressure categories and home monitoring guidance; NHS low blood pressure guidance.',
-              ),
-            ],
+                const SizedBox(height: 8),
+                const Text(
+                  'Sources: American Heart Association adult blood pressure categories and home monitoring guidance; NHS low blood pressure guidance.',
+                ),
+              ],
+            ),
           ),
         ],
       ),
