@@ -75,6 +75,8 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Weight'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Weight'));
       await t.pumpAndSettle();
       expect(find.byType(RecordsPage), findsOneWidget);
@@ -87,12 +89,17 @@ void main() {
       await t.pageBack();
       await t.pumpAndSettle();
       expect(find.text('64.5 kg'), findsOneWidget);
+      await t.drag(find.byType(ListView).first, const Offset(0, 700));
+      await t.pumpAndSettle();
+      await t.pumpAndSettle();
       await t.tap(find.byTooltip('Emergency card'));
       await t.pumpAndSettle();
       expect(find.byType(EmergencyPage), findsOneWidget);
       expect(find.text('Sample Person'), findsOneWidget);
       expect(find.text('Sample allergy'), findsNothing);
       await t.pageBack();
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Blood pressure'));
       await t.pumpAndSettle();
       await t.tap(find.text('Blood pressure'));
       await t.pumpAndSettle();
