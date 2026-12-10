@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 const clinicalRed = Color(0xffb51f36);
-const journalInk = Color(0xff172b36);
-const journalPaper = Color(0xfff6f3f8);
+const journalInk = Color(0xff1c1c1e);
+const journalPaper = Color(0xfff2f2f7);
 const journalTitle = TextStyle(
-  fontFamily: "serif",
   fontWeight: FontWeight.w700,
-  fontSize: 37,
+  fontSize: 34,
   height: 1.14,
   letterSpacing: -1.4,
   color: journalInk,
@@ -74,3 +73,15 @@ AppBar journalBar(
       ),
   ],
 );
+
+Future<void> presentEntrySheet(BuildContext c, Widget page) =>
+    showModalBottomSheet<void>(
+      context: c,
+      isScrollControlled: true,
+      useSafeArea: true,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (_) => FractionallySizedBox(heightFactor: .94, child: page),
+    );

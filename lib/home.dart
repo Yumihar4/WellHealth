@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart' as ios;
+
 import 'journal_style.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +28,14 @@ class _HomeState extends State<Home> {
   late Future<List<Map<String, Object?>>> bp = widget.store.history();
   int index = 0;
   Future<void> open(Widget page) async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    if (page is RecordForm) {
+      await presentEntrySheet(context, page);
+    } else {
+      await Navigator.push(
+        context,
+        ios.CupertinoPageRoute(builder: (_) => page),
+      );
+    }
     if (mounted) {
       setState(() {
         bp = widget.store.history();
@@ -68,142 +77,65 @@ class _HomeState extends State<Home> {
         VoidCallback tap,
       ) => _HealthRow(icon, title, subtitle, tap);
       return Scaffold(
-        backgroundColor: Colors.white,
-        bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(color: Color(0xff193738)),
-          child: SafeArea(
-            top: false,
-            child: Row(
-              children: [
-                for (final item in [
-                  (Icons.wb_sunny_outlined, 'Today'),
-                  (Icons.layers_outlined, 'Records'),
-                  (Icons.person_outline_rounded, 'You'),
-                ].indexed)
-                  Expanded(
-                    child: Semantics(
-                      selected: index == item.$1,
-                      button: true,
-                      child: InkWell(
-                        onTap: () => setState(() => index = item.$1),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 9),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                item.$2.$1,
-                                size: 23,
-                                color: index == item.$1
-                                    ? const Color(0xffffd3cb)
-                                    : Colors.white70,
-                              ),
-                              Text(
-                                item.$2.$2,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: index == item.$1
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: index == item.$1
-                                      ? const Color(0xffffd3cb)
-                                      : Colors.white70,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+        backgroundColor: journalPaper,
+        bottomNavigationBar: ios.CupertinoTabBar(
+          currentIndex: index,
+          onTap: (i) => setState(() => index = i),
+          activeColor: clinicalRed,
+          inactiveColor: const Color(0xff65656b),
+          backgroundColor: const Color(0xfaf9f9fa),
+          items: const [
+            BottomNavigationBarItem(
+              icon: Icon(ios.CupertinoIcons.heart),
+              activeIcon: Icon(ios.CupertinoIcons.heart_fill),
+              label: 'Today',
             ),
-          ),
+            BottomNavigationBarItem(
+              icon: Icon(ios.CupertinoIcons.folder),
+              activeIcon: Icon(ios.CupertinoIcons.folder_fill),
+              label: 'Records',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(ios.CupertinoIcons.person),
+              activeIcon: Icon(ios.CupertinoIcons.person_fill),
+              label: 'You',
+            ),
+          ],
         ),
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xfffff4e6), Color(0xfff5eef8), Color(0xfff6faf7)],
-            ),
-          ),
+        body: ColoredBox(
+          color: journalPaper,
           child: SafeArea(
             bottom: false,
             child: ListView(
               key: PageStorageKey(index),
               padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
-              children: [
+              children: _groupRows([
+                const SizedBox(height: 10),
                 Row(
                   children: [
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: clinicalRed,
-                        borderRadius: BorderRadius.all(Radius.circular(9)),
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.all(6),
-                        child: Icon(
-                          Icons.monitor_heart_outlined,
-                          size: 20,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'WellHealth',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -.9,
-                        ),
+                        ['Today', 'Records', 'You'][index],
+                        style: journalTitle,
                       ),
                     ),
-                    IconButton.filledTonal(
+                    IconButton(
                       tooltip: 'Emergency card',
                       style: IconButton.styleFrom(
-                        backgroundColor: const Color(0xffffebed),
+                        backgroundColor: Colors.white,
                         foregroundColor: clinicalRed,
                       ),
-                      icon: const Icon(
-                        Icons.medical_services_outlined,
-                        size: 20,
-                      ),
+                      icon: const Icon(Icons.medical_services_outlined),
                       onPressed: emergency,
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
                 if (index == 0)
                   Text(
                     MaterialLocalizations.of(c).formatFullDate(now),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: _muted,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: const TextStyle(color: _muted, fontSize: 15),
                   ),
-                const SizedBox(height: 6),
-                Text(
-                  [
-                    _greeting(now, j.profile['Preferred name']),
-                    'Health records',
-                    'Your space',
-                  ][index],
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: 'serif',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 35,
-                    height: 1.14,
-                    letterSpacing: -1.4,
-                    color: journalInk,
-                  ),
-                ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 18),
                 if (index == 0) ...[
                   FutureBuilder(
                     future: bp,
@@ -364,24 +296,13 @@ class _HomeState extends State<Home> {
                     () => open(Intro(j, replay: true)),
                   ),
                 ],
-              ],
+              ]),
             ),
           ),
         ),
       );
     },
   );
-}
-
-String _greeting(DateTime now, String? name) {
-  final greeting = now.hour < 12
-      ? 'Good morning'
-      : now.hour < 18
-      ? 'Good afternoon'
-      : 'Good evening';
-  return name == null || name.trim().isEmpty
-      ? greeting
-      : '$greeting, ${name.trim()}';
 }
 
 const _muted = Color(0xff536673);
@@ -403,55 +324,67 @@ class _Section extends StatelessWidget {
   );
 }
 
+List<Widget> _groupRows(List<Widget> widgets) {
+  final result = <Widget>[], group = <Widget>[];
+  void finish() {
+    if (group.isEmpty) return;
+    result.add(
+      Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: List.of(group)),
+      ),
+    );
+    group.clear();
+  }
+
+  for (final w in widgets) {
+    if (w is _HealthRow) {
+      if (group.isNotEmpty) {
+        group.add(
+          const Divider(height: 1, indent: 56, color: Color(0xffdedee2)),
+        );
+      }
+      group.add(w);
+    } else {
+      finish();
+      result.add(w);
+    }
+  }
+  finish();
+  return result;
+}
+
 class _HealthRow extends StatelessWidget {
   final IconData icon;
   final String label, detail;
   final VoidCallback tap;
   const _HealthRow(this.icon, this.label, this.detail, this.tap);
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: tap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 13),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xffe1e8eb))),
+  Widget build(BuildContext c) => ios.CupertinoListTile(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+    leadingSize: 32,
+    leading: DecoratedBox(
+      decoration: BoxDecoration(
+        color: clinicalRed,
+        borderRadius: BorderRadius.circular(8),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: const Color(0xffeef3f5),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(icon, color: const Color(0xff3d6272), size: 21),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 17,
-                    letterSpacing: -.4,
-                  ),
-                ),
-                if (detail.isNotEmpty)
-                  Text(
-                    detail,
-                    style: const TextStyle(fontSize: 14, color: _muted),
-                  ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded, size: 20, color: _muted),
-        ],
+      child: Center(child: Icon(icon, color: Colors.white, size: 19)),
+    ),
+    title: Text(
+      label,
+      style: const TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w500,
+        color: journalInk,
       ),
     ),
+    subtitle: detail.isEmpty
+        ? null
+        : Text(detail, style: const TextStyle(fontSize: 14, color: _muted)),
+    trailing: const ios.CupertinoListTileChevron(),
+    onTap: tap,
   );
 }
 

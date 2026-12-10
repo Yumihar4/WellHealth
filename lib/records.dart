@@ -104,12 +104,9 @@ class _RecordsState extends State<RecordsPage> {
           )
           .toList();
       void edit([Entry? e]) {
-        Navigator.push(
+        presentEntrySheet(
           c,
-          MaterialPageRoute(
-            builder: (_) =>
-                RecordForm(widget.journal, widget.area, existing: e),
-          ),
+          RecordForm(widget.journal, widget.area, existing: e),
         );
       }
 
