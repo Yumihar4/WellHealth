@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 const clinicalRed = Color(0xffb51f36);
 const journalInk = Color(0xff172b36);
-const journalPaper = Color(0xfff3f6f7);
+const journalPaper = Color(0xfff6f3f8);
 const journalTitle = TextStyle(
+  fontFamily: "serif",
   fontWeight: FontWeight.w700,
   fontSize: 37,
   height: 1.14,

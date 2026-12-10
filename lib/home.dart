@@ -70,9 +70,7 @@ class _HomeState extends State<Home> {
       return Scaffold(
         backgroundColor: Colors.white,
         bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: Color(0xffe1e8eb))),
-          ),
+          decoration: const BoxDecoration(color: Color(0xff193738)),
           child: SafeArea(
             top: false,
             child: Row(
@@ -96,7 +94,9 @@ class _HomeState extends State<Home> {
                               Icon(
                                 item.$2.$1,
                                 size: 23,
-                                color: index == item.$1 ? clinicalRed : _muted,
+                                color: index == item.$1
+                                    ? const Color(0xffffd3cb)
+                                    : Colors.white70,
                               ),
                               Text(
                                 item.$2.$2,
@@ -106,8 +106,8 @@ class _HomeState extends State<Home> {
                                       ? FontWeight.w700
                                       : FontWeight.w500,
                                   color: index == item.$1
-                                      ? clinicalRed
-                                      : _muted,
+                                      ? const Color(0xffffd3cb)
+                                      : Colors.white70,
                                 ),
                               ),
                             ],
@@ -120,172 +120,268 @@ class _HomeState extends State<Home> {
             ),
           ),
         ),
-        body: SafeArea(
-          bottom: false,
-          child: ListView(
-            key: PageStorageKey(index),
-            padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
-            children: [
-              Row(
-                children: [
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: clinicalRed,
-                      borderRadius: BorderRadius.all(Radius.circular(9)),
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xfffff4e6), Color(0xfff5eef8), Color(0xfff6faf7)],
+            ),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: ListView(
+              key: PageStorageKey(index),
+              padding: const EdgeInsets.fromLTRB(22, 12, 22, 28),
+              children: [
+                Row(
+                  children: [
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: clinicalRed,
+                        borderRadius: BorderRadius.all(Radius.circular(9)),
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Icon(
+                          Icons.monitor_heart_outlined,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
-                    child: Padding(
-                      padding: EdgeInsets.all(6),
-                      child: Icon(
-                        Icons.monitor_heart_outlined,
+                    const SizedBox(width: 6),
+                    const Expanded(
+                      child: Text(
+                        'WellHealth',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -.9,
+                        ),
+                      ),
+                    ),
+                    IconButton.filledTonal(
+                      tooltip: 'Emergency card',
+                      style: IconButton.styleFrom(
+                        backgroundColor: const Color(0xffffebed),
+                        foregroundColor: clinicalRed,
+                      ),
+                      icon: const Icon(
+                        Icons.medical_services_outlined,
                         size: 20,
-                        color: Colors.white,
                       ),
+                      onPressed: emergency,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                if (index == 0)
+                  Text(
+                    MaterialLocalizations.of(c).formatFullDate(now),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: _muted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  const Expanded(
-                    child: Text(
-                      'WellHealth',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -.9,
-                      ),
-                    ),
-                  ),
-                  IconButton.filledTonal(
-                    tooltip: 'Emergency card',
-                    style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xffffebed),
-                      foregroundColor: clinicalRed,
-                    ),
-                    icon: const Icon(Icons.medical_services_outlined, size: 20),
-                    onPressed: emergency,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              if (index == 0)
+                const SizedBox(height: 6),
                 Text(
-                  MaterialLocalizations.of(c).formatFullDate(now),
+                  [
+                    _greeting(now, j.profile['Preferred name']),
+                    'Health records',
+                    'Your space',
+                  ][index],
+                  textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: _muted,
-                    fontWeight: FontWeight.w500,
+                    fontFamily: 'serif',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 35,
+                    height: 1.14,
+                    letterSpacing: -1.4,
+                    color: journalInk,
                   ),
                 ),
-              Text(
-                ['Today', 'Health records', 'Your space'][index],
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 46,
-                  height: 1.13,
-                  letterSpacing: -2,
-                  color: Color(0xff172b36),
-                ),
-              ),
-              const SizedBox(height: 18),
-              if (index == 0) ...[
-                FutureBuilder(
-                  future: bp,
-                  builder: (c, s) {
-                    final r = s.data?.firstOrNull;
-                    return _PressureHero(r, () => open(widget.pressure()));
-                  },
-                ),
-                const _Section('Daily care'),
-                row(
-                  Icons.medication_outlined,
-                  'Medications',
-                  meds.isEmpty
-                      ? 'No active courses'
-                      : meds.map((e) => e.title).join(' · '),
-                  () => area(Area.medicines),
-                ),
-                row(
-                  Icons.event_available_outlined,
-                  'Next appointment',
-                  upcoming == null
-                      ? 'No appointments scheduled'
-                      : '${upcoming.title} · ${moment(c, upcoming.time)}',
-                  () => area(Area.appointments),
-                ),
-                row(
-                  Area.weight.icon,
-                  'Weight',
-                  weight?.display ?? 'Log your weight',
-                  () => area(Area.weight),
-                ),
-                if (recovery != null)
+                const SizedBox(height: 22),
+                if (index == 0) ...[
+                  FutureBuilder(
+                    future: bp,
+                    builder: (c, s) {
+                      final r = s.data?.firstOrNull;
+                      return _PressureHero(r, () => open(widget.pressure()));
+                    },
+                  ),
+                  const _Section('Quick actions'),
+                  LayoutBuilder(
+                    builder: (c, box) {
+                      final columns =
+                          MediaQuery.textScalerOf(c).scale(14) > 22 ||
+                              box.maxWidth < 290
+                          ? 1
+                          : 3;
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final item in [
+                            (
+                              Area.weight,
+                              'Log weight',
+                              const Color(0xffe7e0fa),
+                            ),
+                            (Area.meals, 'Log meal', const Color(0xffe1efdf)),
+                            (
+                              Area.recovery,
+                              'Add note',
+                              const Color(0xffffe5cd),
+                            ),
+                          ])
+                            SizedBox(
+                              width:
+                                  (box.maxWidth - (columns - 1) * 8) / columns,
+                              child: Material(
+                                color: item.$3,
+                                borderRadius: BorderRadius.circular(19),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(19),
+                                  onTap: () => open(RecordForm(j, item.$1)),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 14,
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Icon(
+                                          item.$1.icon,
+                                          color: journalInk,
+                                          size: 24,
+                                        ),
+                                        const SizedBox(height: 7),
+                                        Text(
+                                          item.$2,
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  const _Section('Daily care'),
                   row(
-                    Area.recovery.icon,
-                    'Latest recovery note',
-                    recovery.title,
-                    () => area(Area.recovery),
+                    Icons.medication_outlined,
+                    'Medications',
+                    meds.isEmpty
+                        ? 'No active courses'
+                        : meds.map((e) => e.title).join(' · '),
+                    () => area(Area.medicines),
                   ),
-              ] else if (index == 1) ...[
-                for (final group in [
-                  (
-                    'Measurements & meals',
-                    [Area.weight, Area.meals, Area.foods],
+                  row(
+                    Icons.event_available_outlined,
+                    'Next appointment',
+                    upcoming == null
+                        ? 'No appointments scheduled'
+                        : '${upcoming.title} · ${moment(c, upcoming.time)}',
+                    () => area(Area.appointments),
                   ),
-                  (
-                    'Care & recovery',
-                    [
-                      Area.medicines,
-                      Area.appointments,
-                      Area.recovery,
-                      Area.visits,
-                    ],
+                  row(
+                    Area.weight.icon,
+                    'Weight',
+                    weight?.display ?? 'Log your weight',
+                    () => area(Area.weight),
                   ),
-                  (
-                    'Medical history',
-                    [Area.hospital, Area.vaccines, Area.contacts],
-                  ),
-                ]) ...[
-                  _Section(group.$1),
-                  if (group.$2.first == Area.weight)
+                  if (recovery != null)
                     row(
-                      Icons.monitor_heart_outlined,
-                      'Blood pressure',
-                      '',
-                      () => open(widget.pressure()),
+                      Area.recovery.icon,
+                      'Latest recovery note',
+                      recovery.title,
+                      () => area(Area.recovery),
                     ),
-                  for (final a in group.$2)
-                    row(a.icon, a.title, '', () => area(a)),
+                ] else if (index == 1) ...[
+                  for (final group in [
+                    (
+                      'Measurements & meals',
+                      [Area.weight, Area.meals, Area.foods],
+                    ),
+                    (
+                      'Care & recovery',
+                      [
+                        Area.medicines,
+                        Area.appointments,
+                        Area.recovery,
+                        Area.visits,
+                      ],
+                    ),
+                    (
+                      'Medical history',
+                      [Area.hospital, Area.vaccines, Area.contacts],
+                    ),
+                  ]) ...[
+                    _Section(group.$1),
+                    if (group.$2.first == Area.weight)
+                      row(
+                        Icons.monitor_heart_outlined,
+                        'Blood pressure',
+                        '',
+                        () => open(widget.pressure()),
+                      ),
+                    for (final a in group.$2)
+                      row(a.icon, a.title, '', () => area(a)),
+                  ],
+                ] else ...[
+                  row(
+                    Icons.badge_outlined,
+                    'Health profile',
+                    j.profile['Preferred name'] ??
+                        'Personal details and card visibility',
+                    () => open(ProfilePage(j, widget.store)),
+                  ),
+                  row(
+                    Icons.people_outline,
+                    'Trusted helpers',
+                    'Manage shared records',
+                    () => open(widget.sharing()),
+                  ),
+                  row(
+                    Icons.lock_outline,
+                    'Privacy & exports',
+                    'App PIN, reports and backups',
+                    () => open(ToolsPage(j, widget.store)),
+                  ),
+                  row(
+                    Icons.help_outline,
+                    'Getting started',
+                    'Replay your introduction',
+                    () => open(Intro(j, replay: true)),
+                  ),
                 ],
-              ] else ...[
-                row(
-                  Icons.badge_outlined,
-                  'Health profile',
-                  j.profile['Preferred name'] ??
-                      'Personal details and card visibility',
-                  () => open(ProfilePage(j, widget.store)),
-                ),
-                row(
-                  Icons.people_outline,
-                  'Trusted helpers',
-                  'Manage shared records',
-                  () => open(widget.sharing()),
-                ),
-                row(
-                  Icons.lock_outline,
-                  'Privacy & exports',
-                  'App PIN, reports and backups',
-                  () => open(ToolsPage(j, widget.store)),
-                ),
-                row(
-                  Icons.help_outline,
-                  'Getting started',
-                  'Replay your introduction',
-                  () => open(Intro(j, replay: true)),
-                ),
               ],
-            ],
+            ),
           ),
         ),
       );
     },
   );
+}
+
+String _greeting(DateTime now, String? name) {
+  final greeting = now.hour < 12
+      ? 'Good morning'
+      : now.hour < 18
+      ? 'Good afternoon'
+      : 'Good evening';
+  return name == null || name.trim().isEmpty
+      ? greeting
+      : '$greeting, ${name.trim()}';
 }
 
 const _muted = Color(0xff536673);
@@ -369,10 +465,10 @@ class _PressureHero extends StatelessWidget {
     return Semantics(
       button: true,
       child: Material(
-        color: const Color(0xfff3f7f8),
+        color: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(22),
-          side: const BorderSide(color: Color(0xffd9e3e7)),
+          side: const BorderSide(color: Color(0xffe8e3eb)),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
